@@ -77,6 +77,29 @@
   .period-note{text-align:center;font-size:12px;color:var(--muted);margin-top:6px}
   .sum.card-sum .v{color:#3d7ca8}
   #cardFields{display:none}
+
+  main{padding-bottom:110px}
+  .tab-page{display:none}
+  .tab-page.active{display:block}
+  .bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;background:rgba(255,255,255,.96);border-top:1px solid var(--line);box-shadow:0 -4px 18px rgba(225,85,138,.12);padding-bottom:env(safe-area-inset-bottom)}
+  .bottom-nav button{flex:1;border:none;background:none;padding:9px 2px 7px;font-size:11px;color:var(--muted);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+  .bottom-nav button .ic{font-size:20px;line-height:1}
+  .bottom-nav button.active{color:var(--pink-dark);font-weight:700}
+  .cal-head,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .cal-head div{text-align:center;font-size:11px;color:var(--muted);padding:4px 0}
+  .cal-head .sun{color:var(--red)} .cal-head .sat{color:var(--blue)}
+  .cal-cell{min-height:58px;border:1px solid #f7e7ef;border-radius:10px;padding:4px 3px;background:#fff;cursor:pointer;text-align:left;font-family:inherit}
+  .cal-cell .d{font-size:13px;font-weight:700}
+  .cal-cell.out{opacity:.35;background:#fdf6f9}
+  .cal-cell.today{border-color:var(--pink);box-shadow:inset 0 0 0 1px var(--pink)}
+  .cal-cell.selected{background:#fdeef4;border-color:var(--pink-dark)}
+  .cal-cell .amt-e{display:block;font-size:10px;color:var(--red);white-space:nowrap;overflow:hidden}
+  .cal-cell .amt-i{display:block;font-size:10px;color:var(--green);white-space:nowrap;overflow:hidden}
+  .cal-cell .sun{color:var(--red)} .cal-cell .sat{color:var(--blue)}
+  .selected-note{display:flex;justify-content:space-between;align-items:center;background:#fdeef4;border-radius:10px;padding:8px 12px;font-size:13px;margin-bottom:12px}
+  .selected-note button{border:none;background:#fff;color:var(--pink-dark);border-radius:99px;padding:5px 12px;cursor:pointer;font-weight:700}
+  .setting-list{display:flex;flex-direction:column;gap:10px}
+  .setting-list button{padding:14px;border-radius:12px;border:1px solid var(--line);background:#fdeef4;color:var(--pink-dark);font-size:15px;font-weight:700;cursor:pointer;text-align:left}
   @media(max-width:560px){ .cat-row{grid-template-columns:70px 1fr 80px} th:nth-child(4),td:nth-child(4){display:none} }
 </style>
 </head>
@@ -87,7 +110,8 @@
   <button id="installBtn" style="display:none;margin-top:12px;padding:10px 22px;border:none;border-radius:99px;background:#fff;color:#e1558a;font-weight:700;font-size:15px;cursor:pointer">ホーム画面に追加する</button>
 </header>
 <main>
-  <section class="card">
+<div class="tab-page active" id="page-home">
+<section class="card">
     <div class="monthbar">
       <button id="prevMonth" aria-label="前の月">‹</button>
       <div class="label" id="monthLabel"></div>
@@ -108,6 +132,42 @@
   </section>
 
   <section class="card">
+    <h2>カテゴリ別支出</h2>
+    <div id="categoryChart"></div>
+  </section>
+
+  </div>
+<div class="tab-page" id="page-calendar">
+  <section class="card">
+    <div class="monthbar">
+      <button id="prevMonth2" aria-label="前の期間">‹</button>
+      <div class="label" id="monthLabel2"></div>
+      <button id="nextMonth2" aria-label="次の期間">›</button>
+    </div>
+    <div class="period-note">日付をタップすると、その日の記録だけ表示します</div>
+    <div class="cal-head" style="margin-top:12px"><div class="sun">日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div class="sat">土</div></div>
+    <div class="cal-grid" id="calendarGrid"></div>
+  </section>
+<section class="card">
+    <h2>記録一覧</h2>
+    <div class="selected-note" id="selectedNote" style="display:none"><span id="selectedNoteText"></span><button type="button" id="clearSelected">全期間を表示</button></div>
+    <div class="tools">
+      <input type="text" id="search" placeholder="メモ・カテゴリで検索">
+      <select id="filterType">
+        <option value="all">すべて</option>
+        <option value="expense">支出のみ</option>
+        <option value="income">収入のみ</option>
+      </select>
+    </div>
+    <table>
+      <thead><tr><th>日付</th><th>カテゴリ</th><th>メモ</th><th>種類</th><th style="text-align:right">金額</th><th></th></tr></thead>
+      <tbody id="listBody"></tbody>
+    </table>
+    <div class="empty" id="emptyMsg" style="display:none">この期間の記録はまだありません。「入力」タブから追加してみましょう。</div>
+  </section>
+</div>
+<div class="tab-page" id="page-input">
+<section class="card">
     <h2 id="formTitle">記録する</h2>
     <form id="entryForm" novalidate>
       <div class="grid">
@@ -143,34 +203,28 @@
     </form>
   </section>
 
+  </div>
+<div class="tab-page" id="page-settings">
   <section class="card">
-    <h2>カテゴリ別支出</h2>
-    <div id="categoryChart"></div>
-  </section>
-
-  <section class="card">
-    <h2>記録一覧</h2>
-    <div class="tools">
-      <input type="text" id="search" placeholder="メモ・カテゴリで検索">
-      <select id="filterType">
-        <option value="all">すべて</option>
-        <option value="expense">支出のみ</option>
-        <option value="income">収入のみ</option>
-      </select>
-      <button id="exportBtn" type="button">CSV書き出し</button>
-      <button id="importBtn" type="button">CSV読み込み</button>
-      <input id="importFile" type="file" accept=".csv,text/csv" style="display:none">
-      <button id="budgetBtn" type="button">予算を設定</button>
+    <h2>設定</h2>
+    <div class="setting-list">
       <button id="paydayBtn" type="button">給料日を設定</button>
+      <button id="budgetBtn" type="button">支出予算を設定</button>
+      <button id="exportBtn" type="button">CSV書き出し（バックアップ）</button>
+      <button id="importBtn" type="button">CSV読み込み（復元）</button>
+      <input id="importFile" type="file" accept=".csv,text/csv" style="display:none">
     </div>
-    <table>
-      <thead><tr><th>日付</th><th>カテゴリ</th><th>メモ</th><th>種類</th><th style="text-align:right">金額</th><th></th></tr></thead>
-      <tbody id="listBody"></tbody>
-    </table>
-    <div class="empty" id="emptyMsg" style="display:none">この期間の記録はまだありません。上のフォームから追加してみましょう。</div>
     <p class="note">データはこのブラウザの中に保存されます。ブラウザの履歴・サイトデータを消すと記録も消えるので、大事な記録は「CSV書き出し」でときどきバックアップし、機種変更やデータ消失のときは「CSV読み込み」で戻せます（同じ記録は重複して入りません）。</p>
   </section>
+</div>
 </main>
+<nav class="bottom-nav" aria-label="メインメニュー">
+  <button type="button" data-tab="home" class="active"><span class="ic">🏠</span>ホーム</button>
+  <button type="button" data-tab="calendar"><span class="ic">📅</span>カレンダー</button>
+  <button type="button" data-tab="input"><span class="ic">✏️</span>入力</button>
+  <button type="button" data-tab="settings"><span class="ic">⚙️</span>設定</button>
+</nav>
+
 
 <script>
 (function(){
@@ -202,6 +256,8 @@
   var payday = Number(store.get(PAYDAY_KEY) || 25);
   if (!(payday >= 1 && payday <= 31)) payday = 25;
   var periodOffset = 0; // 0 = current payday period, -1 = previous, +1 = next
+  var selectedDate = null; // calendar-selected date filter
+  var currentTab = "home";
 
   var $ = function(id){ return document.getElementById(id); };
   var yen = function(n){ return "¥" + Math.round(n).toLocaleString("ja-JP"); };
@@ -281,9 +337,68 @@
     }
     return html;
   }
+
+  function switchTab(tab){
+    currentTab = tab;
+    ["home","calendar","input","settings"].forEach(function(t){
+      $("page-" + t).className = "tab-page" + (t === tab ? " active" : "");
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".bottom-nav button"), function(b){
+      b.className = b.getAttribute("data-tab") === tab ? "active" : "";
+    });
+    window.scrollTo(0, 0);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll(".bottom-nav button"), function(b){
+    b.addEventListener("click", function(){ switchTab(b.getAttribute("data-tab")); });
+  });
+
+  function renderCalendar(range){
+    $("monthLabel2").textContent = fmtMD(range.start) + " 〜 " + fmtMD(range.end);
+    var byDate = {};
+    entries.forEach(function(e){
+      if (!e.date) return;
+      if (!byDate[e.date]) byDate[e.date] = {income:0, expense:0};
+      if (e.type === "income") byDate[e.date].income += e.amount;
+      else byDate[e.date].expense += e.amount;
+    });
+    var first = new Date(range.start.getFullYear(), range.start.getMonth(), range.start.getDate() - range.start.getDay());
+    var last = new Date(range.end.getFullYear(), range.end.getMonth(), range.end.getDate() + (6 - range.end.getDay()));
+    var today = todayStr();
+    var html = "";
+    for (var d = new Date(first); d <= last; d.setDate(d.getDate() + 1)){
+      var ds = dateStr(d);
+      var inPeriod = ds >= dateStr(range.start) && ds <= dateStr(range.end);
+      var sums = byDate[ds] || {income:0, expense:0};
+      var cls = "cal-cell" + (inPeriod ? "" : " out") + (ds === today ? " today" : "") + (ds === selectedDate ? " selected" : "");
+      var dowCls = d.getDay() === 0 ? " sun" : (d.getDay() === 6 ? " sat" : "");
+      html += '<button type="button" class="' + cls + '" data-date="' + ds + '">' +
+        '<span class="d' + dowCls + '">' + d.getDate() + "</span>" +
+        (sums.expense ? '<span class="amt-e">-' + sums.expense.toLocaleString("ja-JP") + "</span>" : "") +
+        (sums.income ? '<span class="amt-i">+' + sums.income.toLocaleString("ja-JP") + "</span>" : "") +
+        "</button>";
+    }
+    $("calendarGrid").innerHTML = html;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-date]"), function(cell){
+      cell.addEventListener("click", function(){
+        var ds = cell.getAttribute("data-date");
+        selectedDate = (selectedDate === ds) ? null : ds;
+        if (selectedDate) periodOffset = offsetForDate(selectedDate);
+        render();
+      });
+    });
+    var note = $("selectedNote");
+    if (selectedDate){
+      note.style.display = "flex";
+      $("selectedNoteText").textContent = selectedDate.slice(5).replace("-", "/") + " の記録を表示中";
+    } else {
+      note.style.display = "none";
+    }
+  }
+
   function render(){
     var range = periodRange(periodOffset);
     $("monthLabel").textContent = fmtMD(range.start) + " 〜 " + fmtMD(range.end);
+    renderCalendar(range);
     $("periodNote").textContent = "給料日（毎月" + payday + "日）からの期間で集計しています" + (periodOffset === 0 ? "（今の期間）" : "");
     var list = monthEntries();
     var income = 0, expense = 0;
@@ -312,7 +427,7 @@
     } else {
       $("budgetFill").style.width = "0%";
       $("budgetBar").className = "bar";
-      $("budgetText").textContent = "未設定（「予算を設定」から）";
+      $("budgetText").textContent = "未設定（設定タブから）";
     }
 
     // category chart (expenses only)
@@ -331,6 +446,7 @@
     var q = $("search").value.trim();
     var ft = $("filterType").value;
     var shown = list.filter(function(e){
+      if (selectedDate && e.date !== selectedDate) return false;
       if (ft !== "all" && e.type !== ft) return false;
       if (q && (e.memo + " " + e.category).indexOf(q) < 0) return false;
       return true;
@@ -393,7 +509,7 @@
     $("formTitle").textContent = "記録を編集する";
     $("submitBtn").textContent = "変更を保存する";
     $("cancelBtn").style.display = "block";
-    window.scrollTo({top:0, behavior:"smooth"});
+    switchTab("input");
   }
   function cancelEdit(){
     editingId = null;
@@ -415,8 +531,11 @@
   $("btnExpense").addEventListener("click", function(){ setType("expense"); });
   $("btnIncome").addEventListener("click", function(){ setType("income"); });
   $("cancelBtn").addEventListener("click", cancelEdit);
-  $("prevMonth").addEventListener("click", function(){ periodOffset -= 1; render(); });
-  $("nextMonth").addEventListener("click", function(){ periodOffset += 1; render(); });
+  $("prevMonth").addEventListener("click", function(){ periodOffset -= 1; selectedDate = null; render(); });
+  $("nextMonth").addEventListener("click", function(){ periodOffset += 1; selectedDate = null; render(); });
+  $("prevMonth2").addEventListener("click", function(){ periodOffset -= 1; selectedDate = null; render(); });
+  $("nextMonth2").addEventListener("click", function(){ periodOffset += 1; selectedDate = null; render(); });
+  $("clearSelected").addEventListener("click", function(){ selectedDate = null; render(); });
   $("search").addEventListener("input", render);
   $("filterType").addEventListener("change", render);
 
@@ -446,8 +565,10 @@
     save();
     // jump view to the entry's month so the user sees the result
     periodOffset = offsetForDate(data.date);
+    selectedDate = null;
     cancelEdit();
     render();
+    switchTab("home");
   });
 
   $("budgetBtn").addEventListener("click", function(){
