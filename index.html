@@ -110,6 +110,15 @@
   .breakdown{width:100%;border-collapse:collapse;font-size:14px}
   .breakdown td{padding:9px 4px;border-bottom:1px solid #f7e7ef}
   .breakdown td:last-child{text-align:right;font-weight:700}
+  .day-panel{margin-top:14px;background:#fdf2f7;border-radius:12px;padding:14px}
+  .day-panel .ttl{font-weight:700;margin-bottom:8px}
+  .day-panel .acts{display:flex;gap:8px;margin-top:10px}
+  .day-panel .acts button{flex:1;padding:11px;border:none;border-radius:10px;background:var(--pink);color:#fff;font-weight:700;cursor:pointer;font-size:14px}
+  .day-panel .acts button.sub{background:#fff;color:var(--pink-dark);border:1px solid var(--line)}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .chips button{padding:8px 12px;border-radius:99px;border:1px solid var(--line);background:#fdeef4;color:var(--pink-dark);cursor:pointer;font-size:13px}
+  .goal-bar{height:16px;background:#f6e3ec;border-radius:99px;overflow:hidden;margin:8px 0}
+  .goal-bar>div{height:100%;background:linear-gradient(90deg,#f9a8c9,var(--pink-dark));border-radius:99px;transition:width .3s}
   @media(max-width:560px){ .cat-row{grid-template-columns:70px 1fr 80px} th:nth-child(4),td:nth-child(4){display:none} }
 </style>
 </head>
@@ -157,6 +166,14 @@
     <div class="period-note">日付をタップすると、その日の記録だけ表示します</div>
     <div class="cal-head" style="margin-top:12px"><div class="sun">日</div><div>月</div><div>火</div><div>水</div><div>木</div><div>金</div><div class="sat">土</div></div>
     <div class="cal-grid" id="calendarGrid"></div>
+    <div class="day-panel" id="dayPanel" style="display:none">
+      <div class="ttl" id="dayPanelTitle"></div>
+      <div id="dayPanelBody"></div>
+      <div class="acts">
+        <button type="button" id="dayAddShift">この日にシフト追加</button>
+        <button type="button" class="sub" id="dayAddEntry">収支を記録</button>
+      </div>
+    </div>
   </section>
 <section class="card">
     <h2>記録一覧</h2>
@@ -217,13 +234,14 @@
 <div class="tab-page" id="page-shift">
   <section class="card">
     <h2 id="shiftFormTitle">シフトを入力する</h2>
+    <div class="chips" id="shiftChips"></div>
     <form id="shiftForm" novalidate>
       <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
         <div><label for="shiftDate">日付</label><input type="date" id="shiftDate"></div>
         <div><label for="shiftStart">開始</label><input type="time" id="shiftStart" value="17:00"></div>
         <div><label for="shiftEnd">終了</label><input type="time" id="shiftEnd" value="22:00"></div>
         <div><label for="shiftBreak">休憩（分）</label><input type="number" id="shiftBreak" min="0" step="5" value="0"></div>
-        <div><label for="shiftPlace">勤務先</label><input type="text" id="shiftPlace" placeholder="例: コンビニ"></div>
+        <div><label for="shiftPlace">勤務先</label><input type="text" id="shiftPlace" placeholder="例: コンビニ" list="placeList"><datalist id="placeList"></datalist></div>
         <div><label for="shiftMemo">メモ</label><input type="text" id="shiftMemo" placeholder="例: レジ"></div>
       </div>
       <div class="selected-note" id="shiftPreview" style="margin-top:14px;display:flex"><span>見込み</span><strong id="shiftPreviewText">-</strong></div>
@@ -249,8 +267,15 @@
       <div class="t">給与の見込み（控除前）</div>
       <div class="v" id="salaryTotal">¥0</div>
     </div>
+    <div id="goalBox">
+      <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--muted)"><span>目標給与との差</span><span id="goalText"></span></div>
+      <div class="goal-bar"><div id="goalFill" style="width:0%"></div></div>
+      <div class="note" id="goalNote"></div>
+    </div>
     <table class="breakdown">
       <tr><td>勤務日数</td><td id="salaryDays">0日</td></tr>
+      <tr><td>今日までに働いた分</td><td id="salaryEarned">¥0</td></tr>
+      <tr><td>予定シフト込みの見込み</td><td id="salaryProjected">¥0</td></tr>
       <tr><td>総労働時間</td><td id="salaryHours">0時間</td></tr>
       <tr><td>基本給分</td><td id="salaryBase">¥0</td></tr>
       <tr><td>深夜手当</td><td id="salaryNight">¥0</td></tr>
@@ -274,6 +299,7 @@
         <div><label for="wageNight">深夜割増（％）</label><input type="number" id="wageNight" min="0" step="1" placeholder="例: 25"></div>
         <div><label for="wageOvertime">残業割増（％）</label><input type="number" id="wageOvertime" min="0" step="1" placeholder="例: 25"></div>
         <div><label for="wageTransport">交通費（1回あたり・円）</label><input type="number" id="wageTransport" min="0" step="1" placeholder="例: 500"></div>
+        <div><label for="wageGoal">目標給与（期間あたり・円）</label><input type="number" id="wageGoal" min="0" step="1000" placeholder="例: 80000"></div>
       </div>
       <p class="note">深夜は22:00〜翌5:00、残業は1日8時間を超えた分に割増を付けます。休憩時間は通常時間から引いて計算します。</p>
       <button class="submit" type="submit">時給設定を保存する</button>
@@ -359,7 +385,7 @@
   }
   function saveShifts(){ store.set(SHIFT_KEY, JSON.stringify(shifts)); }
   function loadWage(){
-    var def = {base:1200, night:25, overtime:25, transport:0};
+    var def = {base:1200, night:25, overtime:25, transport:0, goal:0};
     try{
       var raw = store.get(WAGE_KEY);
       if (!raw) return def;
@@ -368,7 +394,8 @@
         base: Number(w.base) || 0,
         night: Number(w.night) || 0,
         overtime: Number(w.overtime) || 0,
-        transport: Number(w.transport) || 0
+        transport: Number(w.transport) || 0,
+        goal: Number(w.goal) || 0
       };
     }catch(e){ return def; }
   }
@@ -426,6 +453,64 @@
     return '<div class="shift-row"><div><div>' + esc(s.date.slice(5).replace("-", "/")) + '</div><div class="sub">' + sub + '</div></div>' +
       '<div><div class="pay">' + yen(c.total) + "</div>" + btns + "</div></div>";
   }
+
+  function renderDayPanel(){
+    var panel = $("dayPanel");
+    if (!selectedDate){ panel.style.display = "none"; return; }
+    panel.style.display = "block";
+    $("dayPanelTitle").textContent = selectedDate.slice(5).replace("-", "/") + " の予定・記録";
+    var dayShifts = shifts.filter(function(s){ return s.date === selectedDate; });
+    var dayEntries = entries.filter(function(e){ return e.date === selectedDate; });
+    var html = "";
+    if (dayShifts.length) html += dayShifts.map(function(s){ return shiftRowHtml(s, true); }).join("");
+    if (dayEntries.length){
+      html += dayEntries.map(function(e){
+        return '<div class="shift-row"><div>' + esc(e.category) + (e.memo ? "・" + esc(e.memo) : "") + '</div><div class="pay">' +
+          (e.type === "income" ? "+" : "-") + yen(e.amount) + "</div></div>";
+      }).join("");
+    }
+    if (!html) html = '<div class="note">この日のシフト・記録はまだありません。</div>';
+    $("dayPanelBody").innerHTML = html;
+    Array.prototype.forEach.call(panel.querySelectorAll("[data-shift-edit]"), function(btn){
+      btn.addEventListener("click", function(){ startEditShift(btn.getAttribute("data-shift-edit")); });
+    });
+    Array.prototype.forEach.call(panel.querySelectorAll("[data-shift-del]"), function(btn){
+      btn.addEventListener("click", function(){
+        if (!confirm("このシフトを削除しますか？")) return;
+        shifts = shifts.filter(function(s){ return s.id !== btn.getAttribute("data-shift-del"); });
+        saveShifts(); render();
+      });
+    });
+  }
+  function renderShiftChips(){
+    var seen = {}, patterns = [];
+    shifts.slice().sort(function(a,b){ return (b.createdAt||0) - (a.createdAt||0); }).forEach(function(s){
+      var key = [s.start, s.end, s.breakMin || 0, s.place || ""].join("|");
+      if (seen[key]) return;
+      seen[key] = true;
+      patterns.push(s);
+    });
+    patterns = patterns.slice(0, 6);
+    $("shiftChips").innerHTML = patterns.length
+      ? '<span class="note" style="width:100%">履歴から入力:</span>' + patterns.map(function(s, i){
+          return '<button type="button" data-chip="' + i + '">' + esc(s.start) + "〜" + esc(s.end) +
+            (s.place ? " " + esc(s.place) : "") + "</button>";
+        }).join("")
+      : "";
+    Array.prototype.forEach.call(document.querySelectorAll("[data-chip]"), function(btn){
+      btn.addEventListener("click", function(){
+        var s = patterns[Number(btn.getAttribute("data-chip"))];
+        $("shiftStart").value = s.start;
+        $("shiftEnd").value = s.end;
+        $("shiftBreak").value = s.breakMin || 0;
+        $("shiftPlace").value = s.place || "";
+        updateShiftPreview();
+      });
+    });
+    var places = [];
+    shifts.forEach(function(s){ if (s.place && places.indexOf(s.place) < 0) places.push(s.place); });
+    $("placeList").innerHTML = places.map(function(pl){ return '<option value="' + esc(pl) + '">'; }).join("");
+  }
   function renderShifts(range){
     $("monthLabel3").textContent = fmtMD(range.start) + " 〜 " + fmtMD(range.end);
     $("salaryPeriodNote").textContent = "給料日（毎月" + payday + "日）からの期間" + (periodOffset === 0 ? "（今の期間）" : "");
@@ -447,6 +532,26 @@
     $("salaryNight").textContent = yen(Math.floor(tot.night));
     $("salaryOvertime").textContent = yen(Math.floor(tot.overtime));
     $("salaryTransport").textContent = yen(tot.transport);
+    var today = todayStr();
+    var earned = list.filter(function(s){ return s.date <= today; })
+      .reduce(function(sum, s){ return sum + calcShift(s).total; }, 0);
+    $("salaryEarned").textContent = yen(earned);
+    $("salaryProjected").textContent = yen(tot.total);
+    if (wage.goal > 0){
+      var pct = Math.min(100, tot.total / wage.goal * 100);
+      $("goalFill").style.width = pct + "%";
+      $("goalText").textContent = yen(tot.total) + " / " + yen(wage.goal) + "（" + Math.round(tot.total / wage.goal * 100) + "%）";
+      var remain = wage.goal - tot.total;
+      $("goalNote").textContent = remain > 0
+        ? "目標まであと" + yen(remain) + (wage.base > 0 ? "（時給換算で約" + Math.ceil(remain / wage.base * 10) / 10 + "時間分）" : "")
+        : "目標達成です。お疲れさまです。";
+    } else {
+      $("goalFill").style.width = "0%";
+      $("goalText").textContent = "未設定";
+      $("goalNote").textContent = "設定タブで目標給与を入れると、達成までの差が表示されます。";
+    }
+    renderDayPanel();
+    renderShiftChips();
     Array.prototype.forEach.call(document.querySelectorAll("[data-shift-edit]"), function(btn){
       btn.addEventListener("click", function(){ startEditShift(btn.getAttribute("data-shift-edit")); });
     });
@@ -773,6 +878,16 @@
   $("prevMonth2").addEventListener("click", function(){ periodOffset -= 1; selectedDate = null; render(); });
   $("nextMonth2").addEventListener("click", function(){ periodOffset += 1; selectedDate = null; render(); });
   $("clearSelected").addEventListener("click", function(){ selectedDate = null; render(); });
+  $("dayAddShift").addEventListener("click", function(){
+    cancelEditShift();
+    if (selectedDate) $("shiftDate").value = selectedDate;
+    switchTab("shift");
+  });
+  $("dayAddEntry").addEventListener("click", function(){
+    cancelEdit();
+    if (selectedDate) $("date").value = selectedDate;
+    switchTab("input");
+  });
   $("prevMonth3").addEventListener("click", function(){ periodOffset -= 1; selectedDate = null; render(); });
   $("nextMonth3").addEventListener("click", function(){ periodOffset += 1; selectedDate = null; render(); });
   $("search").addEventListener("input", render);
@@ -847,6 +962,7 @@
     $("wageNight").value = wage.night;
     $("wageOvertime").value = wage.overtime;
     $("wageTransport").value = wage.transport;
+    $("wageGoal").value = wage.goal || "";
   }
   $("wageForm").addEventListener("submit", function(ev){
     ev.preventDefault();
@@ -854,7 +970,8 @@
       base: Math.max(0, Math.round(Number($("wageBase").value) || 0)),
       night: Math.max(0, Number($("wageNight").value) || 0),
       overtime: Math.max(0, Number($("wageOvertime").value) || 0),
-      transport: Math.max(0, Math.round(Number($("wageTransport").value) || 0))
+      transport: Math.max(0, Math.round(Number($("wageTransport").value) || 0)),
+      goal: Math.max(0, Math.round(Number($("wageGoal").value) || 0))
     };
     saveWage();
     render();
