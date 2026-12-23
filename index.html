@@ -100,6 +100,16 @@
   .selected-note button{border:none;background:#fff;color:var(--pink-dark);border-radius:99px;padding:5px 12px;cursor:pointer;font-weight:700}
   .setting-list{display:flex;flex-direction:column;gap:10px}
   .setting-list button{padding:14px;border-radius:12px;border:1px solid var(--line);background:#fdeef4;color:var(--pink-dark);font-size:15px;font-weight:700;cursor:pointer;text-align:left}
+  .cal-cell .shift-mark{display:block;font-size:10px;color:#3d7ca8;white-space:nowrap;overflow:hidden}
+  .shift-row{display:flex;justify-content:space-between;gap:10px;padding:12px 2px;border-bottom:1px solid #f7e7ef;font-size:14px}
+  .shift-row .sub{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.6}
+  .shift-row .pay{font-weight:700;color:var(--pink-dark);white-space:nowrap;text-align:right}
+  .salary-total{background:linear-gradient(135deg,#f9a8c9,#f27ba7);color:#fff;border-radius:14px;padding:18px;text-align:center;margin-bottom:16px}
+  .salary-total .t{font-size:13px;opacity:.92}
+  .salary-total .v{font-size:30px;font-weight:700;margin-top:4px}
+  .breakdown{width:100%;border-collapse:collapse;font-size:14px}
+  .breakdown td{padding:9px 4px;border-bottom:1px solid #f7e7ef}
+  .breakdown td:last-child{text-align:right;font-weight:700}
   @media(max-width:560px){ .cat-row{grid-template-columns:70px 1fr 80px} th:nth-child(4),td:nth-child(4){display:none} }
 </style>
 </head>
@@ -204,9 +214,71 @@
   </section>
 
   </div>
+<div class="tab-page" id="page-shift">
+  <section class="card">
+    <h2 id="shiftFormTitle">シフトを入力する</h2>
+    <form id="shiftForm" novalidate>
+      <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
+        <div><label for="shiftDate">日付</label><input type="date" id="shiftDate"></div>
+        <div><label for="shiftStart">開始</label><input type="time" id="shiftStart" value="17:00"></div>
+        <div><label for="shiftEnd">終了</label><input type="time" id="shiftEnd" value="22:00"></div>
+        <div><label for="shiftBreak">休憩（分）</label><input type="number" id="shiftBreak" min="0" step="5" value="0"></div>
+        <div><label for="shiftPlace">勤務先</label><input type="text" id="shiftPlace" placeholder="例: コンビニ"></div>
+        <div><label for="shiftMemo">メモ</label><input type="text" id="shiftMemo" placeholder="例: レジ"></div>
+      </div>
+      <div class="selected-note" id="shiftPreview" style="margin-top:14px;display:flex"><span>見込み</span><strong id="shiftPreviewText">-</strong></div>
+      <button class="submit" id="shiftSubmitBtn" type="submit">シフトを追加する</button>
+      <button class="cancel" id="shiftCancelBtn" type="button">編集をやめる</button>
+    </form>
+  </section>
+  <section class="card">
+    <h2>この期間のシフト</h2>
+    <div id="shiftList"></div>
+    <div class="empty" id="shiftEmpty" style="display:none">この期間のシフトはまだありません。</div>
+  </section>
+</div>
+<div class="tab-page" id="page-salary">
+  <section class="card">
+    <div class="monthbar">
+      <button id="prevMonth3" aria-label="前の期間">‹</button>
+      <div class="label" id="monthLabel3"></div>
+      <button id="nextMonth3" aria-label="次の期間">›</button>
+    </div>
+    <div class="period-note" id="salaryPeriodNote"></div>
+    <div class="salary-total" style="margin-top:16px">
+      <div class="t">給与の見込み（控除前）</div>
+      <div class="v" id="salaryTotal">¥0</div>
+    </div>
+    <table class="breakdown">
+      <tr><td>勤務日数</td><td id="salaryDays">0日</td></tr>
+      <tr><td>総労働時間</td><td id="salaryHours">0時間</td></tr>
+      <tr><td>基本給分</td><td id="salaryBase">¥0</td></tr>
+      <tr><td>深夜手当</td><td id="salaryNight">¥0</td></tr>
+      <tr><td>残業手当</td><td id="salaryOvertime">¥0</td></tr>
+      <tr><td>交通費</td><td id="salaryTransport">¥0</td></tr>
+    </table>
+    <p class="note">給料日からの期間で集計しています。税金・保険料などの控除は含まれません。時給は設定タブで変更できます。</p>
+  </section>
+  <section class="card">
+    <h2>シフトごとの内訳</h2>
+    <div id="salaryList"></div>
+    <div class="empty" id="salaryEmpty" style="display:none">この期間のシフトはまだありません。「シフト」タブから入力してみましょう。</div>
+  </section>
+</div>
 <div class="tab-page" id="page-settings">
   <section class="card">
-    <h2>設定</h2>
+    <h2>時給の設定</h2>
+    <form id="wageForm" novalidate>
+      <div class="grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px">
+        <div><label for="wageBase">基本時給（円）</label><input type="number" id="wageBase" min="0" step="1" placeholder="例: 1200"></div>
+        <div><label for="wageNight">深夜割増（％）</label><input type="number" id="wageNight" min="0" step="1" placeholder="例: 25"></div>
+        <div><label for="wageOvertime">残業割増（％）</label><input type="number" id="wageOvertime" min="0" step="1" placeholder="例: 25"></div>
+        <div><label for="wageTransport">交通費（1回あたり・円）</label><input type="number" id="wageTransport" min="0" step="1" placeholder="例: 500"></div>
+      </div>
+      <p class="note">深夜は22:00〜翌5:00、残業は1日8時間を超えた分に割増を付けます。休憩時間は通常時間から引いて計算します。</p>
+      <button class="submit" type="submit">時給設定を保存する</button>
+    </form>
+    <h2 style="margin-top:24px">その他の設定</h2>
     <div class="setting-list">
       <button id="paydayBtn" type="button">給料日を設定</button>
       <button id="budgetBtn" type="button">支出予算を設定</button>
@@ -222,6 +294,8 @@
   <button type="button" data-tab="home" class="active"><span class="ic">🏠</span>ホーム</button>
   <button type="button" data-tab="calendar"><span class="ic">📅</span>カレンダー</button>
   <button type="button" data-tab="input"><span class="ic">✏️</span>入力</button>
+  <button type="button" data-tab="shift"><span class="ic">💼</span>シフト</button>
+  <button type="button" data-tab="salary"><span class="ic">💰</span>給与</button>
   <button type="button" data-tab="settings"><span class="ic">⚙️</span>設定</button>
 </nav>
 
@@ -243,6 +317,8 @@
   var STORAGE_KEY = "kakeibo-app-v1";
   var BUDGET_KEY = "kakeibo-app-budget";
   var PAYDAY_KEY = "kakeibo-app-payday";
+  var SHIFT_KEY = "kakeibo-app-shifts";
+  var WAGE_KEY = "kakeibo-app-wage";
   var PAY_LABELS = {cash:"現金", card:"カード", emoney:"電子マネー", bank:"振込・引き落とし"};
   var CATEGORIES = {
     expense: ["食費","交通費","日用品","娯楽","通信費","家賃・光熱費","医療費","衣服","交際費","その他"],
@@ -250,6 +326,9 @@
   };
 
   var entries = load();
+  var shifts = loadShifts();
+  var wage = loadWage();
+  var editingShiftId = null;
   var budget = Number(store.get(BUDGET_KEY) || 0);
   var currentType = "expense";
   var editingId = null;
@@ -270,6 +349,155 @@
     }catch(e){ return []; }
   }
   function save(){ store.set(STORAGE_KEY, JSON.stringify(entries)); }
+
+  function loadShifts(){
+    try{
+      var raw = store.get(SHIFT_KEY);
+      var data = raw ? JSON.parse(raw) : [];
+      return Array.isArray(data) ? data : [];
+    }catch(e){ return []; }
+  }
+  function saveShifts(){ store.set(SHIFT_KEY, JSON.stringify(shifts)); }
+  function loadWage(){
+    var def = {base:1200, night:25, overtime:25, transport:0};
+    try{
+      var raw = store.get(WAGE_KEY);
+      if (!raw) return def;
+      var w = JSON.parse(raw);
+      return {
+        base: Number(w.base) || 0,
+        night: Number(w.night) || 0,
+        overtime: Number(w.overtime) || 0,
+        transport: Number(w.transport) || 0
+      };
+    }catch(e){ return def; }
+  }
+  function saveWage(){ store.set(WAGE_KEY, JSON.stringify(wage)); }
+  function timeToMin(t){
+    var parts = String(t || "").split(":");
+    return (Number(parts[0]) || 0) * 60 + (Number(parts[1]) || 0);
+  }
+  function calcShift(s){
+    var start = timeToMin(s.start);
+    var end = timeToMin(s.end);
+    if (end <= start) end += 1440; // overnight
+    var gross = end - start;
+    var breakMin = Math.min(Math.max(0, Number(s.breakMin) || 0), gross);
+    var work = gross - breakMin;
+    // night minutes within 22:00-29:00 (5:00 next day), counting from shift start day
+    var nightGross = 0;
+    [[0,300],[1320,1740]].forEach(function(win){
+      var a = Math.max(start, win[0]), b = Math.min(end, win[1]);
+      if (b > a) nightGross += b - a;
+    });
+    var night = Math.min(nightGross, work); // break deducted from daytime first
+    var overtime = Math.max(0, work - 480);
+    var basePay = wage.base * work / 60;
+    var nightPay = wage.base * wage.night / 100 * night / 60;
+    var overtimePay = wage.base * wage.overtime / 100 * overtime / 60;
+    var transport = wage.transport;
+    return {
+      work: work, night: night, overtime: overtime,
+      basePay: basePay, nightPay: nightPay, overtimePay: overtimePay,
+      transport: transport,
+      total: Math.floor(basePay + nightPay + overtimePay + transport)
+    };
+  }
+  function fmtHours(min){
+    var h = Math.floor(min / 60), m = Math.round(min % 60);
+    return h + "時間" + (m ? m + "分" : "");
+  }
+  function periodShifts(){
+    var r = periodRange(periodOffset);
+    var from = dateStr(r.start), to = dateStr(r.end);
+    return shifts.filter(function(s){ return s.date && s.date >= from && s.date <= to; })
+      .sort(function(a,b){ return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+  }
+  function shiftRowHtml(s, withButtons){
+    var c = calcShift(s);
+    var sub = esc(s.start) + "〜" + esc(s.end) + "（休憩" + (Number(s.breakMin)||0) + "分）・実働" + fmtHours(c.work);
+    if (c.night) sub += "・深夜" + fmtHours(c.night);
+    if (c.overtime) sub += "・残業" + fmtHours(c.overtime);
+    if (s.place) sub += "・" + esc(s.place);
+    if (s.memo) sub += "・" + esc(s.memo);
+    var btns = withButtons
+      ? '<div class="rowbtns"><button class="edit" data-shift-edit="' + s.id + '">編集</button><button class="del" data-shift-del="' + s.id + '">削除</button></div>'
+      : "";
+    return '<div class="shift-row"><div><div>' + esc(s.date.slice(5).replace("-", "/")) + '</div><div class="sub">' + sub + '</div></div>' +
+      '<div><div class="pay">' + yen(c.total) + "</div>" + btns + "</div></div>";
+  }
+  function renderShifts(range){
+    $("monthLabel3").textContent = fmtMD(range.start) + " 〜 " + fmtMD(range.end);
+    $("salaryPeriodNote").textContent = "給料日（毎月" + payday + "日）からの期間" + (periodOffset === 0 ? "（今の期間）" : "");
+    var list = periodShifts();
+    $("shiftList").innerHTML = list.map(function(s){ return shiftRowHtml(s, true); }).join("");
+    $("shiftEmpty").style.display = list.length ? "none" : "block";
+    $("salaryList").innerHTML = list.map(function(s){ return shiftRowHtml(s, false); }).join("");
+    $("salaryEmpty").style.display = list.length ? "none" : "block";
+    var tot = {work:0, base:0, night:0, overtime:0, transport:0, total:0};
+    list.forEach(function(s){
+      var c = calcShift(s);
+      tot.work += c.work; tot.base += c.basePay; tot.night += c.nightPay;
+      tot.overtime += c.overtimePay; tot.transport += c.transport; tot.total += c.total;
+    });
+    $("salaryTotal").textContent = yen(tot.total);
+    $("salaryDays").textContent = list.length + "日";
+    $("salaryHours").textContent = fmtHours(tot.work);
+    $("salaryBase").textContent = yen(Math.floor(tot.base));
+    $("salaryNight").textContent = yen(Math.floor(tot.night));
+    $("salaryOvertime").textContent = yen(Math.floor(tot.overtime));
+    $("salaryTransport").textContent = yen(tot.transport);
+    Array.prototype.forEach.call(document.querySelectorAll("[data-shift-edit]"), function(btn){
+      btn.addEventListener("click", function(){ startEditShift(btn.getAttribute("data-shift-edit")); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-shift-del]"), function(btn){
+      btn.addEventListener("click", function(){
+        if (!confirm("このシフトを削除しますか？")) return;
+        var id = btn.getAttribute("data-shift-del");
+        shifts = shifts.filter(function(s){ return s.id !== id; });
+        if (editingShiftId === id) cancelEditShift();
+        saveShifts(); render();
+      });
+    });
+    updateShiftPreview();
+  }
+  function updateShiftPreview(){
+    var s = {
+      start: $("shiftStart").value || "17:00",
+      end: $("shiftEnd").value || "22:00",
+      breakMin: Number($("shiftBreak").value) || 0
+    };
+    var c = calcShift(s);
+    $("shiftPreviewText").textContent = "実働" + fmtHours(c.work) + " / " + yen(c.total);
+  }
+  function startEditShift(id){
+    var s = shifts.filter(function(x){ return x.id === id; })[0];
+    if (!s) return;
+    editingShiftId = id;
+    $("shiftDate").value = s.date;
+    $("shiftStart").value = s.start;
+    $("shiftEnd").value = s.end;
+    $("shiftBreak").value = s.breakMin || 0;
+    $("shiftPlace").value = s.place || "";
+    $("shiftMemo").value = s.memo || "";
+    $("shiftFormTitle").textContent = "シフトを編集する";
+    $("shiftSubmitBtn").textContent = "変更を保存する";
+    $("shiftCancelBtn").style.display = "block";
+    updateShiftPreview();
+    switchTab("shift");
+  }
+  function cancelEditShift(){
+    editingShiftId = null;
+    $("shiftForm").reset();
+    $("shiftDate").value = todayStr();
+    $("shiftStart").value = "17:00";
+    $("shiftEnd").value = "22:00";
+    $("shiftBreak").value = 0;
+    $("shiftFormTitle").textContent = "シフトを入力する";
+    $("shiftSubmitBtn").textContent = "シフトを追加する";
+    $("shiftCancelBtn").style.display = "none";
+    updateShiftPreview();
+  }
   function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
   function monthKey(d){ return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0"); }
   function clampDay(year, month, day){
@@ -340,7 +568,7 @@
 
   function switchTab(tab){
     currentTab = tab;
-    ["home","calendar","input","settings"].forEach(function(t){
+    ["home","calendar","input","shift","salary","settings"].forEach(function(t){
       $("page-" + t).className = "tab-page" + (t === tab ? " active" : "");
     });
     Array.prototype.forEach.call(document.querySelectorAll(".bottom-nav button"), function(b){
@@ -355,6 +583,13 @@
   function renderCalendar(range){
     $("monthLabel2").textContent = fmtMD(range.start) + " 〜 " + fmtMD(range.end);
     var byDate = {};
+    var shiftByDate = {};
+    shifts.forEach(function(s){
+      if (!s.date) return;
+      if (!shiftByDate[s.date]) shiftByDate[s.date] = {count:0, work:0};
+      shiftByDate[s.date].count += 1;
+      shiftByDate[s.date].work += calcShift(s).work;
+    });
     entries.forEach(function(e){
       if (!e.date) return;
       if (!byDate[e.date]) byDate[e.date] = {income:0, expense:0};
@@ -375,6 +610,7 @@
         '<span class="d' + dowCls + '">' + d.getDate() + "</span>" +
         (sums.expense ? '<span class="amt-e">-' + sums.expense.toLocaleString("ja-JP") + "</span>" : "") +
         (sums.income ? '<span class="amt-i">+' + sums.income.toLocaleString("ja-JP") + "</span>" : "") +
+        (shiftByDate[ds] ? '<span class="shift-mark">💼' + fmtHours(shiftByDate[ds].work) + "</span>" : "") +
         "</button>";
     }
     $("calendarGrid").innerHTML = html;
@@ -399,6 +635,7 @@
     var range = periodRange(periodOffset);
     $("monthLabel").textContent = fmtMD(range.start) + " 〜 " + fmtMD(range.end);
     renderCalendar(range);
+    renderShifts(range);
     $("periodNote").textContent = "給料日（毎月" + payday + "日）からの期間で集計しています" + (periodOffset === 0 ? "（今の期間）" : "");
     var list = monthEntries();
     var income = 0, expense = 0;
@@ -536,6 +773,8 @@
   $("prevMonth2").addEventListener("click", function(){ periodOffset -= 1; selectedDate = null; render(); });
   $("nextMonth2").addEventListener("click", function(){ periodOffset += 1; selectedDate = null; render(); });
   $("clearSelected").addEventListener("click", function(){ selectedDate = null; render(); });
+  $("prevMonth3").addEventListener("click", function(){ periodOffset -= 1; selectedDate = null; render(); });
+  $("nextMonth3").addEventListener("click", function(){ periodOffset += 1; selectedDate = null; render(); });
   $("search").addEventListener("input", render);
   $("filterType").addEventListener("change", render);
 
@@ -570,6 +809,59 @@
     render();
     switchTab("home");
   });
+
+
+  ["shiftStart","shiftEnd","shiftBreak"].forEach(function(id){
+    $(id).addEventListener("input", updateShiftPreview);
+    $(id).addEventListener("change", updateShiftPreview);
+  });
+  $("shiftCancelBtn").addEventListener("click", cancelEditShift);
+  $("shiftForm").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    if (!$("shiftStart").value || !$("shiftEnd").value){ alert("開始と終了の時刻を入力してください。"); return; }
+    var data = {
+      date: $("shiftDate").value || todayStr(),
+      start: $("shiftStart").value,
+      end: $("shiftEnd").value,
+      breakMin: Math.max(0, Math.round(Number($("shiftBreak").value) || 0)),
+      place: $("shiftPlace").value.trim(),
+      memo: $("shiftMemo").value.trim()
+    };
+    if (editingShiftId){
+      shifts = shifts.map(function(s){
+        return s.id === editingShiftId ? Object.assign({}, s, data) : s;
+      });
+    } else {
+      shifts.push(Object.assign({id: uid(), createdAt: Date.now()}, data));
+    }
+    saveShifts();
+    periodOffset = offsetForDate(data.date);
+    selectedDate = null;
+    cancelEditShift();
+    render();
+    switchTab("salary");
+  });
+
+  function fillWageForm(){
+    $("wageBase").value = wage.base;
+    $("wageNight").value = wage.night;
+    $("wageOvertime").value = wage.overtime;
+    $("wageTransport").value = wage.transport;
+  }
+  $("wageForm").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    wage = {
+      base: Math.max(0, Math.round(Number($("wageBase").value) || 0)),
+      night: Math.max(0, Number($("wageNight").value) || 0),
+      overtime: Math.max(0, Number($("wageOvertime").value) || 0),
+      transport: Math.max(0, Math.round(Number($("wageTransport").value) || 0))
+    };
+    saveWage();
+    render();
+    alert("時給設定を保存しました。");
+  });
+  fillWageForm();
+  $("shiftDate").value = todayStr();
 
   $("budgetBtn").addEventListener("click", function(){
     var v = prompt("今月の支出予算（円）を入力してください。0で未設定に戻ります。", budget || "");
