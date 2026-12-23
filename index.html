@@ -158,6 +158,8 @@
         <option value="income">収入のみ</option>
       </select>
       <button id="exportBtn" type="button">CSV書き出し</button>
+      <button id="importBtn" type="button">CSV読み込み</button>
+      <input id="importFile" type="file" accept=".csv,text/csv" style="display:none">
       <button id="budgetBtn" type="button">予算を設定</button>
       <button id="paydayBtn" type="button">給料日を設定</button>
     </div>
@@ -166,7 +168,7 @@
       <tbody id="listBody"></tbody>
     </table>
     <div class="empty" id="emptyMsg" style="display:none">この期間の記録はまだありません。上のフォームから追加してみましょう。</div>
-    <p class="note">データはこのブラウザの中に保存されます。ブラウザの履歴・サイトデータを消すと記録も消えるので、大事な記録は「CSV書き出し」でときどきバックアップしてください。</p>
+    <p class="note">データはこのブラウザの中に保存されます。ブラウザの履歴・サイトデータを消すと記録も消えるので、大事な記録は「CSV書き出し」でときどきバックアップし、機種変更やデータ消失のときは「CSV読み込み」で戻せます（同じ記録は重複して入りません）。</p>
   </section>
 </main>
 
@@ -481,6 +483,102 @@
     a.download = "kakeibo.csv";
     a.click();
     URL.revokeObjectURL(a.href);
+  });
+
+  // Parse CSV text (quoted fields, "" escapes, CRLF/LF, BOM) into rows of strings.
+  function parseCsv(text){
+    text = String(text).replace(/^\uFEFF/, "");
+    var rows = [], row = [], field = "", inQuotes = false;
+    for (var i = 0; i < text.length; i++){
+      var c = text[i];
+      if (inQuotes){
+        if (c === '"'){
+          if (text[i + 1] === '"'){ field += '"'; i++; }
+          else inQuotes = false;
+        } else field += c;
+      } else if (c === '"'){
+        inQuotes = true;
+      } else if (c === ","){
+        row.push(field); field = "";
+      } else if (c === "\n" || c === "\r"){
+        if (c === "\r" && text[i + 1] === "\n") i++;
+        row.push(field); field = "";
+        rows.push(row); row = [];
+      } else field += c;
+    }
+    if (field !== "" || row.length){ row.push(field); rows.push(row); }
+    return rows.filter(function(r){ return r.some(function(c){ return String(c).trim() !== ""; }); });
+  }
+
+  var PAY_KEYS = {"現金":"cash", "カード":"card", "電子マネー":"emoney", "振込・引き落とし":"bank"};
+
+  function entryKey(e){
+    return [e.date, e.type, e.category, e.amount, e.memo || "", e.payMethod || "cash",
+            e.cardName || "", e.settleDate || "", e.paid ? "1" : "0"].join("\u0001");
+  }
+
+  $("importBtn").addEventListener("click", function(){ $("importFile").click(); });
+
+  $("importFile").addEventListener("change", function(ev){
+    var file = ev.target.files && ev.target.files[0];
+    ev.target.value = "";
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      var rows = parseCsv(reader.result);
+      if (!rows.length){ alert("CSVの中身が空でした。"); return; }
+      var head = rows[0].map(function(h){ return String(h).trim(); });
+      var col = {};
+      ["日付","種類","カテゴリ","金額","メモ","支払い方法","カード名","引き落とし日","支払い状況"].forEach(function(name){
+        col[name] = head.indexOf(name);
+      });
+      if (col["日付"] < 0 || col["金額"] < 0){
+        alert("このアプリの「CSV書き出し」で作ったファイルを選んでください。");
+        return;
+      }
+      var get = function(r, name){ return col[name] >= 0 ? String(r[col[name]] || "").trim() : ""; };
+      var seen = {};
+      entries.forEach(function(e){ seen[entryKey(e)] = true; });
+      var added = [], skippedDup = 0, skippedBad = 0;
+      rows.slice(1).forEach(function(r){
+        var date = get(r, "日付");
+        var amount = Math.round(Number(get(r, "金額").replace(/[,¥円\s]/g, "")));
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !(amount > 0)){ skippedBad++; return; }
+        var type = get(r, "種類") === "収入" ? "income" : "expense";
+        var payMethod = PAY_KEYS[get(r, "支払い方法")] || "cash";
+        var e = {
+          id: uid(), createdAt: Date.now(),
+          date: date, type: type,
+          category: get(r, "カテゴリ") || "その他",
+          amount: amount,
+          memo: get(r, "メモ"),
+          payMethod: payMethod,
+          cardName: payMethod === "card" ? get(r, "カード名") : "",
+          settleDate: payMethod === "card" && /^\d{4}-\d{2}-\d{2}$/.test(get(r, "引き落とし日")) ? get(r, "引き落とし日") : "",
+          paid: payMethod === "card" ? get(r, "支払い状況") === "支払い済み" : false
+        };
+        var k = entryKey(e);
+        if (seen[k]){ skippedDup++; return; }
+        seen[k] = true;
+        added.push(e);
+      });
+      if (!added.length){
+        alert("読み込める新しい記録がありませんでした" +
+          (skippedDup ? "（重複 " + skippedDup + " 件）" : "") +
+          (skippedBad ? "（形式が合わない行 " + skippedBad + " 件）" : "") + "。");
+        return;
+      }
+      var msg = added.length + " 件の記録を読み込みます。";
+      if (skippedDup) msg += "\n同じ記録 " + skippedDup + " 件は重複するので入れません。";
+      if (skippedBad) msg += "\n形式が合わない行 " + skippedBad + " 件は読み飛ばします。";
+      if (!confirm(msg + "\nよろしいですか？")) return;
+      entries = entries.concat(added);
+      save();
+      render();
+      alert(added.length + " 件を読み込みました。");
+    };
+    reader.onerror = function(){ alert("ファイルを読めませんでした。もう一度試してください。"); };
+    reader.readAsText(file, "UTF-8");
   });
 
   $("date").value = todayStr();
