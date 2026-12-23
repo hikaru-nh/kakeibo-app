@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f27ba7">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="家計簿">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<title>家計簿アプリ</title>
+<style>
+  :root{
+    --bg:#fdf6f9; --card:#ffffff; --ink:#3a3340; --muted:#8a7f8f;
+    --pink:#f27ba7; --pink-dark:#e1558a; --blue:#6fb7e8; --green:#4dbb8a;
+    --red:#ef6a6a; --line:#f3dbe6; --shadow:0 4px 18px rgba(225,85,138,.10);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Hiragino Maru Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:linear-gradient(135deg,#f9a8c9,#f27ba7);color:#fff;padding:22px 16px;text-align:center}
+  header h1{margin:0;font-size:26px;letter-spacing:.08em}
+  header p{margin:6px 0 0;font-size:13px;opacity:.92}
+  main{max-width:960px;margin:0 auto;padding:18px 14px 48px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:18px;margin-bottom:18px}
+  .monthbar{display:flex;align-items:center;justify-content:center;gap:14px}
+  .monthbar button{border:none;background:#fdeef4;color:var(--pink-dark);width:38px;height:38px;border-radius:50%;font-size:18px;cursor:pointer}
+  .monthbar button:hover{background:#fbdcea}
+  .monthbar .label{font-size:22px;font-weight:700;min-width:170px;text-align:center}
+  .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:16px}
+  .sum{border-radius:12px;padding:14px;text-align:center;background:#fdf2f7}
+  .sum .t{font-size:12px;color:var(--muted)}
+  .sum .v{font-size:22px;font-weight:700;margin-top:4px}
+  .sum.income .v{color:var(--green)} .sum.expense .v{color:var(--red)} .sum.balance .v{color:var(--pink-dark)}
+  .budget{margin-top:16px}
+  .budget .row{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:6px}
+  .bar{height:14px;background:#f6e3ec;border-radius:99px;overflow:hidden}
+  .bar>div{height:100%;background:linear-gradient(90deg,#f9a8c9,var(--pink-dark));border-radius:99px;transition:width .3s}
+  .bar.over>div{background:linear-gradient(90deg,#ffb199,var(--red))}
+  h2{font-size:17px;margin:0 0 14px}
+  form .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  label{font-size:12px;color:var(--muted);display:block;margin-bottom:5px}
+  input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:#fff;color:var(--ink)}
+  input:focus,select:focus{outline:2px solid #f6c3d9;border-color:var(--pink)}
+  .type-toggle{display:flex;gap:8px}
+  .type-toggle button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:15px;cursor:pointer;color:var(--muted)}
+  .type-toggle button.active-expense{background:#fdecec;color:var(--red);border-color:#f5c6c6;font-weight:700}
+  .type-toggle button.active-income{background:#e7f6ef;color:var(--green);border-color:#bfe6d4;font-weight:700}
+  .submit{margin-top:14px;width:100%;padding:13px;border:none;border-radius:12px;background:var(--pink);color:#fff;font-size:16px;font-weight:700;cursor:pointer}
+  .submit:hover{background:var(--pink-dark)}
+  .cancel{margin-top:8px;width:100%;padding:10px;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--muted);cursor:pointer;display:none}
+  .cat-row{display:grid;grid-template-columns:86px 1fr 92px;align-items:center;gap:10px;margin:9px 0;font-size:14px}
+  .cat-bar{height:12px;background:#f6e3ec;border-radius:99px;overflow:hidden}
+  .cat-bar>div{height:100%;background:var(--blue);border-radius:99px}
+  .cat-row .amt{text-align:right;font-weight:700}
+  .tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .tools input{flex:1;min-width:160px}
+  .tools select{width:auto}
+  .tools button{padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:#fdeef4;color:var(--pink-dark);cursor:pointer;font-size:14px}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:10px 8px;border-bottom:1px solid #f7e7ef;text-align:left;vertical-align:middle}
+  th{color:var(--muted);font-size:12px}
+  td.amt{text-align:right;font-weight:700;white-space:nowrap}
+  td.amt.income{color:var(--green)} td.amt.expense{color:var(--red)}
+  .badge{display:inline-block;padding:2px 9px;border-radius:99px;background:#fdeef4;color:var(--pink-dark);font-size:12px;white-space:nowrap}
+  .rowbtns{white-space:nowrap;text-align:right}
+  .rowbtns button{border:none;background:none;cursor:pointer;font-size:13px;padding:5px 7px;border-radius:8px}
+  .rowbtns .edit{color:var(--blue)} .rowbtns .del{color:var(--red)}
+  .rowbtns button:hover{background:#fdf2f7}
+  .empty{text-align:center;color:var(--muted);padding:26px 0}
+  .note{font-size:12px;color:var(--muted);line-height:1.7}
+  .badge.card{background:#e8f3fd;color:#3d7ca8}
+  .badge.unpaid{background:#fff3e0;color:#c47b12}
+  .badge.paid{background:#e7f6ef;color:var(--green)}
+  .period-note{text-align:center;font-size:12px;color:var(--muted);margin-top:6px}
+  .sum.card-sum .v{color:#3d7ca8}
+  #cardFields{display:none}
+  @media(max-width:560px){ .cat-row{grid-template-columns:70px 1fr 80px} th:nth-child(4),td:nth-child(4){display:none} }
+</style>
+</head>
+<body>
+<header>
+  <h1>家計簿アプリ</h1>
+  <p>給料日から次の給料日まで、収支とカード支払いを見える化しよう</p>
+  <button id="installBtn" style="display:none;margin-top:12px;padding:10px 22px;border:none;border-radius:99px;background:#fff;color:#e1558a;font-weight:700;font-size:15px;cursor:pointer">ホーム画面に追加する</button>
+</header>
+<main>
+  <section class="card">
+    <div class="monthbar">
+      <button id="prevMonth" aria-label="前の月">‹</button>
+      <div class="label" id="monthLabel"></div>
+      <button id="nextMonth" aria-label="次の月">›</button>
+    </div>
+    <div class="summary">
+      <div class="sum income"><div class="t">収入</div><div class="v" id="sumIncome">¥0</div></div>
+      <div class="sum expense"><div class="t">支出</div><div class="v" id="sumExpense">¥0</div></div>
+      <div class="sum balance"><div class="t">収支</div><div class="v" id="sumBalance">¥0</div></div>
+      <div class="sum"><div class="t">1日平均の支出</div><div class="v" id="sumDaily">¥0</div></div>
+      <div class="sum card-sum"><div class="t">カード未払い合計</div><div class="v" id="sumCard">¥0</div></div>
+    </div>
+    <div class="period-note" id="periodNote"></div>
+    <div class="budget">
+      <div class="row"><span>この期間の支出予算</span><span id="budgetText"></span></div>
+      <div class="bar" id="budgetBar"><div id="budgetFill" style="width:0%"></div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2 id="formTitle">記録する</h2>
+    <form id="entryForm" novalidate>
+      <div class="grid">
+        <div>
+          <label>種類</label>
+          <div class="type-toggle">
+            <button type="button" id="btnExpense">支出</button>
+            <button type="button" id="btnIncome">収入</button>
+          </div>
+        </div>
+        <div><label for="date">日付</label><input type="date" id="date"></div>
+        <div><label for="amount">金額（円）</label><input type="number" id="amount" min="1" step="1" placeholder="例: 800"></div>
+        <div><label for="category">カテゴリ</label><select id="category"></select></div>
+        <div><label for="memo">メモ</label><input type="text" id="memo" placeholder="例: コンビニ昼ごはん"></div>
+        <div><label for="payMethod">支払い方法</label>
+          <select id="payMethod">
+            <option value="cash">現金</option>
+            <option value="card">クレジットカード</option>
+            <option value="emoney">電子マネー・QR決済</option>
+            <option value="bank">銀行振込・口座引き落とし</option>
+          </select>
+        </div>
+        <div id="cardFields">
+          <label for="cardName">カード名</label>
+          <input type="text" id="cardName" placeholder="例: 楽天カード">
+          <label for="settleDate" style="margin-top:8px">引き落とし日</label>
+          <input type="date" id="settleDate">
+          <label style="margin-top:8px"><input type="checkbox" id="paidCheck" style="width:auto"> すでに支払い済み</label>
+        </div>
+      </div>
+      <button class="submit" id="submitBtn" type="submit">追加する</button>
+      <button class="cancel" id="cancelBtn" type="button">編集をやめる</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>カテゴリ別支出</h2>
+    <div id="categoryChart"></div>
+  </section>
+
+  <section class="card">
+    <h2>記録一覧</h2>
+    <div class="tools">
+      <input type="text" id="search" placeholder="メモ・カテゴリで検索">
+      <select id="filterType">
+        <option value="all">すべて</option>
+        <option value="expense">支出のみ</option>
+        <option value="income">収入のみ</option>
+      </select>
+      <button id="exportBtn" type="button">CSV書き出し</button>
+      <button id="budgetBtn" type="button">予算を設定</button>
+      <button id="paydayBtn" type="button">給料日を設定</button>
+    </div>
+    <table>
+      <thead><tr><th>日付</th><th>カテゴリ</th><th>メモ</th><th>種類</th><th style="text-align:right">金額</th><th></th></tr></thead>
+      <tbody id="listBody"></tbody>
+    </table>
+    <div class="empty" id="emptyMsg" style="display:none">この期間の記録はまだありません。上のフォームから追加してみましょう。</div>
+    <p class="note">データはこのブラウザの中に保存されます。ブラウザの履歴・サイトデータを消すと記録も消えるので、大事な記録は「CSV書き出し」でときどきバックアップしてください。</p>
+  </section>
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var memoryStore = {};
+  var store = {
+    get: function(k){
+      try { return localStorage.getItem(k); }
+      catch(e){ return Object.prototype.hasOwnProperty.call(memoryStore, k) ? memoryStore[k] : null; }
+    },
+    set: function(k, v){
+      memoryStore[k] = v;
+      try { localStorage.setItem(k, v); } catch(e){}
+    }
+  };
+  var STORAGE_KEY = "kakeibo-app-v1";
+  var BUDGET_KEY = "kakeibo-app-budget";
+  var PAYDAY_KEY = "kakeibo-app-payday";
+  var PAY_LABELS = {cash:"現金", card:"カード", emoney:"電子マネー", bank:"振込・引き落とし"};
+  var CATEGORIES = {
+    expense: ["食費","交通費","日用品","娯楽","通信費","家賃・光熱費","医療費","衣服","交際費","その他"],
+    income: ["給料","仕送り","お小遣い","臨時収入","その他"]
+  };
+
+  var entries = load();
+  var budget = Number(store.get(BUDGET_KEY) || 0);
+  var currentType = "expense";
+  var editingId = null;
+  var payday = Number(store.get(PAYDAY_KEY) || 25);
+  if (!(payday >= 1 && payday <= 31)) payday = 25;
+  var periodOffset = 0; // 0 = current payday period, -1 = previous, +1 = next
+
+  var $ = function(id){ return document.getElementById(id); };
+  var yen = function(n){ return "¥" + Math.round(n).toLocaleString("ja-JP"); };
+
+  function load(){
+    try{
+      var raw = store.get(STORAGE_KEY);
+      var data = raw ? JSON.parse(raw) : [];
+      return Array.isArray(data) ? data : [];
+    }catch(e){ return []; }
+  }
+  function save(){ store.set(STORAGE_KEY, JSON.stringify(entries)); }
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+  function monthKey(d){ return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0"); }
+  function clampDay(year, month, day){
+    var last = new Date(year, month + 1, 0).getDate();
+    return new Date(year, month, Math.min(day, last));
+  }
+  // Period runs from payday to the day before next payday. e.g. payday 25 -> 12/25..1/24
+  function periodRange(offset){
+    var now = new Date();
+    var start = clampDay(now.getFullYear(), now.getMonth(), payday);
+    if (now < start) start = clampDay(now.getFullYear(), now.getMonth() - 1, payday);
+    start = clampDay(start.getFullYear(), start.getMonth() + offset, payday);
+    var next = clampDay(start.getFullYear(), start.getMonth() + 1, payday);
+    var end = new Date(next.getFullYear(), next.getMonth(), next.getDate() - 1);
+    return {start:start, end:end, next:next};
+  }
+  function dateStr(d){
+    return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+  }
+  function fmtMD(d){ return (d.getMonth()+1) + "/" + d.getDate(); }
+  function todayStr(){
+    var d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+  }
+  function esc(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  function setType(type){
+    currentType = type;
+    $("btnExpense").className = type === "expense" ? "active-expense" : "";
+    $("btnIncome").className = type === "income" ? "active-income" : "";
+    var sel = $("category");
+    var prev = sel.value;
+    sel.innerHTML = CATEGORIES[type].map(function(c){
+      return '<option value="' + esc(c) + '">' + esc(c) + "</option>";
+    }).join("");
+    if (CATEGORIES[type].indexOf(prev) >= 0) sel.value = prev;
+  }
+
+  function monthEntries(){
+    var r = periodRange(periodOffset);
+    var from = dateStr(r.start), to = dateStr(r.end);
+    return entries.filter(function(e){ return e.date && e.date >= from && e.date <= to; });
+  }
+  function offsetForDate(dateText){
+    // find which payday period a date belongs to, relative to current period
+    for (var o = -24; o <= 24; o++){
+      var r = periodRange(o);
+      if (dateText >= dateStr(r.start) && dateText <= dateStr(r.end)) return o;
+    }
+    return 0;
+  }
+
+  function payBadge(e){
+    if (e.type !== "expense" || !e.payMethod || e.payMethod === "cash") return "";
+    var label = PAY_LABELS[e.payMethod] || e.payMethod;
+    if (e.payMethod === "card" && e.cardName) label += "：" + e.cardName;
+    var html = ' <span class="badge card">' + esc(label) + "</span>";
+    if (e.payMethod === "card"){
+      if (e.settleDate) html += ' <span class="badge">引落 ' + esc(e.settleDate.slice(5).replace("-", "/")) + "</span>";
+      html += e.paid ? ' <span class="badge paid">支払い済み</span>' : ' <span class="badge unpaid">未払い</span>';
+    }
+    return html;
+  }
+  function render(){
+    var range = periodRange(periodOffset);
+    $("monthLabel").textContent = fmtMD(range.start) + " 〜 " + fmtMD(range.end);
+    $("periodNote").textContent = "給料日（毎月" + payday + "日）からの期間で集計しています" + (periodOffset === 0 ? "（今の期間）" : "");
+    var list = monthEntries();
+    var income = 0, expense = 0;
+    list.forEach(function(e){
+      if (e.type === "income") income += e.amount; else expense += e.amount;
+    });
+    $("sumIncome").textContent = yen(income);
+    $("sumExpense").textContent = yen(expense);
+    var balance = income - expense;
+    $("sumBalance").textContent = (balance < 0 ? "-" : "") + yen(Math.abs(balance));
+    var now = new Date();
+    var elapsed = Math.floor((now - range.start) / 86400000) + 1;
+    var totalDays = Math.floor((range.end - range.start) / 86400000) + 1;
+    var days = periodOffset === 0 ? Math.max(1, Math.min(elapsed, totalDays)) : totalDays;
+    $("sumDaily").textContent = yen(days > 0 ? expense / days : 0);
+    var cardUnpaid = entries.filter(function(e){
+      return e.type === "expense" && e.payMethod === "card" && !e.paid;
+    }).reduce(function(sum,e){ return sum + e.amount; }, 0);
+    $("sumCard").textContent = yen(cardUnpaid);
+
+    if (budget > 0){
+      var pct = Math.min(100, expense / budget * 100);
+      $("budgetFill").style.width = pct + "%";
+      $("budgetBar").className = "bar" + (expense > budget ? " over" : "");
+      $("budgetText").textContent = yen(expense) + " / " + yen(budget) + "（" + Math.round(expense / budget * 100) + "%）";
+    } else {
+      $("budgetFill").style.width = "0%";
+      $("budgetBar").className = "bar";
+      $("budgetText").textContent = "未設定（「予算を設定」から）";
+    }
+
+    // category chart (expenses only)
+    var byCat = {};
+    list.forEach(function(e){
+      if (e.type === "expense") byCat[e.category] = (byCat[e.category] || 0) + e.amount;
+    });
+    var cats = Object.keys(byCat).sort(function(a,b){ return byCat[b] - byCat[a]; });
+    var max = cats.length ? byCat[cats[0]] : 0;
+    $("categoryChart").innerHTML = cats.length ? cats.map(function(c){
+      var w = max > 0 ? byCat[c] / max * 100 : 0;
+      return '<div class="cat-row"><div>' + esc(c) + '</div><div class="cat-bar"><div style="width:' + w + '%"></div></div><div class="amt">' + yen(byCat[c]) + "</div></div>";
+    }).join("") : '<div class="empty">支出の記録がまだありません。</div>';
+
+    // list with search / filter
+    var q = $("search").value.trim();
+    var ft = $("filterType").value;
+    var shown = list.filter(function(e){
+      if (ft !== "all" && e.type !== ft) return false;
+      if (q && (e.memo + " " + e.category).indexOf(q) < 0) return false;
+      return true;
+    }).sort(function(a,b){
+      if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+      return a.createdAt < b.createdAt ? 1 : -1;
+    });
+
+    $("listBody").innerHTML = shown.map(function(e){
+      var sign = e.type === "income" ? "+" : "-";
+      return "<tr>" +
+        "<td>" + esc(e.date.slice(5).replace("-", "/")) + "</td>" +
+        '<td><span class="badge">' + esc(e.category) + "</span></td>" +
+        "<td>" + esc(e.memo || "") + payBadge(e) + "</td>" +
+        "<td>" + (e.type === "income" ? "収入" : "支出") + "</td>" +
+        '<td class="amt ' + e.type + '">' + sign + yen(e.amount) + "</td>" +
+        "<td class=\"rowbtns\">" + (e.type === "expense" && e.payMethod === "card" ? '<button class="edit" data-paid="' + e.id + '">' + (e.paid ? "未払いに戻す" : "支払い済みにする") + "</button>" : "") + '<button class="edit" data-edit="' + e.id + '">編集</button>' +
+        '<button class="del" data-del="' + e.id + '">削除</button></td>' +
+        "</tr>";
+    }).join("");
+    $("emptyMsg").style.display = shown.length ? "none" : "block";
+
+    Array.prototype.forEach.call(document.querySelectorAll("[data-edit]"), function(btn){
+      btn.addEventListener("click", function(){ startEdit(btn.getAttribute("data-edit")); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-paid]"), function(btn){
+      btn.addEventListener("click", function(){
+        var id = btn.getAttribute("data-paid");
+        entries = entries.map(function(e){
+          return e.id === id ? Object.assign({}, e, {paid: !e.paid}) : e;
+        });
+        save(); render();
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-del]"), function(btn){
+      btn.addEventListener("click", function(){
+        var id = btn.getAttribute("data-del");
+        if (!confirm("この記録を削除しますか？")) return;
+        entries = entries.filter(function(e){ return e.id !== id; });
+        if (editingId === id) cancelEdit();
+        save(); render();
+      });
+    });
+  }
+
+  function startEdit(id){
+    var e = entries.filter(function(x){ return x.id === id; })[0];
+    if (!e) return;
+    editingId = id;
+    setType(e.type);
+    $("date").value = e.date;
+    $("amount").value = e.amount;
+    $("category").value = e.category;
+    $("memo").value = e.memo || "";
+    $("payMethod").value = e.payMethod || "cash";
+    $("cardName").value = e.cardName || "";
+    $("settleDate").value = e.settleDate || "";
+    $("paidCheck").checked = !!e.paid;
+    toggleCardFields();
+    $("formTitle").textContent = "記録を編集する";
+    $("submitBtn").textContent = "変更を保存する";
+    $("cancelBtn").style.display = "block";
+    window.scrollTo({top:0, behavior:"smooth"});
+  }
+  function cancelEdit(){
+    editingId = null;
+    $("entryForm").reset();
+    $("date").value = todayStr();
+    setType("expense");
+    $("payMethod").value = "cash";
+    $("cardName").value = ""; $("settleDate").value = ""; $("paidCheck").checked = false;
+    toggleCardFields();
+    $("formTitle").textContent = "記録する";
+    $("submitBtn").textContent = "追加する";
+    $("cancelBtn").style.display = "none";
+  }
+
+  function toggleCardFields(){
+    $("cardFields").style.display = $("payMethod").value === "card" ? "block" : "none";
+  }
+  $("payMethod").addEventListener("change", toggleCardFields);
+  $("btnExpense").addEventListener("click", function(){ setType("expense"); });
+  $("btnIncome").addEventListener("click", function(){ setType("income"); });
+  $("cancelBtn").addEventListener("click", cancelEdit);
+  $("prevMonth").addEventListener("click", function(){ periodOffset -= 1; render(); });
+  $("nextMonth").addEventListener("click", function(){ periodOffset += 1; render(); });
+  $("search").addEventListener("input", render);
+  $("filterType").addEventListener("change", render);
+
+  $("entryForm").addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var amount = Number($("amount").value);
+    if (!amount || amount <= 0){ alert("金額を入力してください。"); return; }
+    var data = {
+      type: currentType,
+      date: $("date").value || todayStr(),
+      amount: Math.round(amount),
+      category: $("category").value,
+      memo: $("memo").value.trim(),
+      payMethod: currentType === "expense" ? $("payMethod").value : "cash",
+      cardName: currentType === "expense" && $("payMethod").value === "card" ? $("cardName").value.trim() : "",
+      settleDate: currentType === "expense" && $("payMethod").value === "card" ? $("settleDate").value : "",
+      paid: currentType === "expense" && $("payMethod").value === "card" ? $("paidCheck").checked : true
+    };
+    if (editingId){
+      entries = entries.map(function(e){
+        if (e.id !== editingId) return e;
+        return Object.assign({}, e, data);
+      });
+    } else {
+      entries.push(Object.assign({id: uid(), createdAt: Date.now()}, data));
+    }
+    save();
+    // jump view to the entry's month so the user sees the result
+    periodOffset = offsetForDate(data.date);
+    cancelEdit();
+    render();
+  });
+
+  $("budgetBtn").addEventListener("click", function(){
+    var v = prompt("今月の支出予算（円）を入力してください。0で未設定に戻ります。", budget || "");
+    if (v === null) return;
+    budget = Math.max(0, Math.round(Number(v) || 0));
+    store.set(BUDGET_KEY, String(budget));
+    render();
+  });
+
+  $("paydayBtn").addEventListener("click", function(){
+    var v = prompt("給料日を入力してください（1〜31）。例: 25 なら 12/25〜1/24 の期間で集計します。", payday);
+    if (v === null) return;
+    var d = Math.round(Number(v));
+    if (!(d >= 1 && d <= 31)){ alert("1〜31の数字を入力してください。"); return; }
+    payday = d;
+    store.set(PAYDAY_KEY, String(payday));
+    periodOffset = 0;
+    render();
+  });
+
+  $("exportBtn").addEventListener("click", function(){
+    var rows = [["日付","種類","カテゴリ","金額","メモ","支払い方法","カード名","引き落とし日","支払い状況"]];
+    entries.slice().sort(function(a,b){ return a.date < b.date ? -1 : 1; }).forEach(function(e){
+      rows.push([e.date, e.type === "income" ? "収入" : "支出", e.category, e.amount, e.memo || "", PAY_LABELS[e.payMethod] || "現金", e.cardName || "", e.settleDate || "", e.payMethod === "card" ? (e.paid ? "支払い済み" : "未払い") : ""]);
+    });
+    var csv = rows.map(function(r){
+      return r.map(function(c){ return '"' + String(c).replace(/"/g, '""') + '"'; }).join(",");
+    }).join("\r\n");
+    var blob = new Blob(["\uFEFF" + csv], {type:"text/csv;charset=utf-8"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "kakeibo.csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  $("date").value = todayStr();
+  setType("expense");
+  toggleCardFields();
+  render();
+})();
+</script>
+<script>
+(function(){
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+    window.addEventListener("load", function(){
+      navigator.serviceWorker.register("sw.js").catch(function(){});
+    });
+  }
+  var deferred = null;
+  var btn = document.getElementById("installBtn");
+  window.addEventListener("beforeinstallprompt", function(e){
+    e.preventDefault();
+    deferred = e;
+    if (btn) btn.style.display = "inline-block";
+  });
+  if (btn) btn.addEventListener("click", function(){
+    if (!deferred) return;
+    deferred.prompt();
+    deferred.userChoice.then(function(){ deferred = null; btn.style.display = "none"; });
+  });
+  window.addEventListener("appinstalled", function(){ if (btn) btn.style.display = "none"; });
+})();
+</script>
+</body>
+</html>
