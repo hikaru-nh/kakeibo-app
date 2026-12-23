@@ -3,7 +3,8 @@
 給料日から次の給料日までの収支と、カード支払いを記録する家計簿です。
 スマホのホーム画面に追加して、アプリのように使えます。
 
-更新はGitHubへpushすると、Netlifyへ自動で反映されます。
+更新はGitHubへpushすると、GitHub Pagesへ自動で反映されます。
+公開URL: https://hikaru-nh.github.io/kakeibo-app/
 
 ## ファイル構成
 
